@@ -61,7 +61,7 @@ function lamps() {
   const L = LOOK[look].lamp, a = meta.lampor.map(l => { const dy = Math.abs(l.p[1] - camY - 1.2); return { l, d: Math.hypot(l.p[0] - p.x, l.p[2] - p.z) + (dy > 1.8 ? 3 * dy : 0) }; }).sort((a, b) => a.d - b.d), cut = a[N] ? a[N].d : 99;
   pool.forEach((o, i) => { const c = a[i]; if (!c) { o.intensity = 0; return; } o.position.set(...c.l.p); o.color.setRGB(...c.l.farg); o.intensity = L * c.l.w * (c.l.spot ? .045 : .075) * Math.max(0, Math.min(1, cut - c.d)); });
 }
-let last = 0, tipT = 0, solDir, rum = null;
+let stege = null, last = 0, tipT = 0, solDir, rum = null;
 const packa = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 // close up the ground gets a fine picture of leaves and straws over the big one
 function mark(m, t) { m.onBeforeCompile = s => { s.uniforms.uDet = { value: t }; s.uniforms.uMed = { value: new THREE.Vector3(...meta.detalj) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDet = position.xz / 2.4;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDet; uniform sampler2D uDet; uniform vec3 uMed;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(uDet, vDet).rgb / uMed;'); }; }
@@ -69,6 +69,7 @@ function mark(m, t) { m.onBeforeCompile = s => { s.uniforms.uDet = { value: t };
 function sol() { if (Math.hypot(p.x - solAt[0], p.z - solAt[1]) < 5) return; solAt = [p.x, p.z]; const hus = p.x > -4 && p.x < 18 && p.z > -9 && p.z < 13; if (hus) sun.target.position.set(6.8, 2, 4); else sun.target.position.set(p.x, p.y + 1, p.z); sun.position.copy(sun.target.position).addScaledVector(solDir, -45); sun.target.updateMatrixWorld(); ren.shadowMap.needsUpdate = true; }
 // the lowest ceiling within half a metre, so one ducks before a low door and not in it
 function tak() {
+  if (stege) return p.y + 9;
   let h = p.y + p.rum; for (let i = 0; i < 8; i++) for (const r of [.25, .5]) { const f = gang.at(p.x + Math.cos(i * Math.PI / 4) * r, p.z + Math.sin(i * Math.PI / 4) * r, p.y); if (f) h = Math.min(h, f.y + f.rum); }
   for (const l of meta.kliv) { const d = gang.doors[l.dorr]; if (Math.abs(d.v) > 45) for (const q of [l.a, l.b]) if (Math.abs(p.y - q[1]) < .4 && Math.hypot(p.x - q[0], p.z - q[2]) < .6) h = Math.min(h, d.p[1] + d.h); } return h;
 }
@@ -95,15 +96,16 @@ function frame(t) {
   const rawdt = (t - last) / 1000 || 0, dt = Math.max(0, Math.min(.05, rawdt)); last = t; const w = innerWidth, h = innerHeight; if (ren.domElement.width !== Math.floor(w * ren.getPixelRatio()) || ren.domElement.height !== Math.floor(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 80 : 68; cam.updateProjectionMatrix(); }
   if (on) {
     let f = -move.y, s = move.x; const k = (...a) => a.some(x => keys.has(x)); if (k('KeyW', 'ArrowUp')) f += 1; if (k('KeyS', 'ArrowDown')) f -= 1; if (k('KeyD')) s += 1; if (k('KeyA')) s -= 1; if (k('ArrowLeft')) yaw += 1.8 * dt; if (k('ArrowRight')) yaw -= 1.8 * dt;
-    const n = Math.max(1, Math.hypot(f, s)), v = SPEED * (k('ShiftLeft', 'ShiftRight') ? 1.9 : 1) * dt / n; const mx = -Math.sin(yaw) * f + Math.cos(yaw) * s, mz = -Math.cos(yaw) * f - Math.sin(yaw) * s; if (f || s) { const x0 = p.x, z0 = p.z; gang.go(p, mx * v, mz * v); const l = Math.hypot(p.x - x0, p.z - z0) < v * .3 && gang.climb(p, mx, mz); if (l) { p.x = l[0]; p.z = l[2]; p.y = l[1]; p.rum = gang.at(l[0], l[2], l[1]).rum; } }
+    const n = Math.max(1, Math.hypot(f, s)), v = SPEED * (k('ShiftLeft', 'ShiftRight') ? 1.9 : 1) * dt / n; const mx = -Math.sin(yaw) * f + Math.cos(yaw) * s, mz = -Math.cos(yaw) * f - Math.sin(yaw) * s; if (stege) { if (f && !gang.stegeGo(p, stege, f * (-Math.sin(yaw) * stege.u[0] - Math.cos(yaw) * stege.u[1] > -.2 ? 1 : -1) * v * .6)) stege = null; } else if ((f || s) && !(stege = gang.stegeVid(p, mx, mz))) { const x0 = p.x, z0 = p.z; gang.go(p, mx * v, mz * v); const l = Math.hypot(p.x - x0, p.z - z0) < v * .3 && gang.climb(p, mx, mz); if (l) { p.x = l[0]; p.z = l[2]; p.y = l[1]; p.rum = gang.at(l[0], l[2], l[1]).rum; } }
   }
   doors(dt); const e = 1 - Math.exp(-dt * 9); camY += (p.y - camY) * e; eye += (Math.max(.8, Math.min(EYE, tak() - .10 - p.y)) - eye) * (1 - Math.exp(-dt * 14)); sx += (p.x - sx) * (1 - Math.exp(-dt * 22)); sz += (p.z - sz) * (1 - Math.exp(-dt * 22)); if (Math.hypot(p.x - sx, p.z - sz) > 1.2) { sx = p.x; sz = p.z; } cam.position.set(sx, camY + eye, sz); cam.rotation.set(pitch, yaw, 0); cam.updateMatrixWorld(); lamps(); sol(); vaxt.nara(p.x, p.z, cam); inne.visible = Math.hypot(p.x - 6.8, p.z - 4) < 30; for (const o of inneljus) if (o.name.startsWith('ljus_punkt')) o.visible = inne.visible;
   const mork = rum ? rum.ljus : 1; env += (LOOK[look].env * mork - env) * e * .4; scene.environmentIntensity = env; const ty = mork < .5 || (look === 'kvall' && !rum) ? 1 : 0; torch.intensity += (ty * 9 - torch.intensity) * e * .4; torch.position.copy(cam.position); torch.target.position.set(0, -.05, -1).applyMatrix4(cam.matrixWorld); torch.target.updateMatrixWorld();
   if (on && dt && !test) fart(rawdt);
-  if (t - tipT > 150) { tipT = t; const r = rum = rumVid(meta, p.x, p.y, p.z); $('rum').textContent = r ? r.namn : ''; const d = on && aimed(); $('tips').hidden = !d; if (d) $('tips').textContent = (touch ? 'Tryck' : 'Klicka') + (d.mal ? ' för att stänga dörren' : ' för att öppna dörren'); }
+  if (t - tipT > 150) { tipT = t; const r = rum = stege || gang.paTak(p) ? null : rumVid(meta, p.x, p.y, p.z); $('rum').textContent = r ? r.namn : ''; const d = on && aimed(); $('tips').hidden = !d; if (d) $('tips').textContent = (touch ? 'Tryck' : 'Klicka') + (d.mal ? ' för att stänga dörren' : ' för att öppna dörren'); }
   ren.render(scene, cam);
 }
 function till(namn) {
+  stege = null;
   const q = meta.platser.find(q => q.namn === namn), r = meta.rum.find(r => r.namn === namn); let b = null; if (q) { [p.x, p.y, p.z] = q.p; camY = p.y; p.rum = 2.5; yaw = q.yaw; pitch = 0; return true; } if (!r) return false;
   const ca = (r.b[0] + r.b[1]) / 2, cb = (r.b[2] + r.b[3]) / 2; for (let a = r.b[0] + .1; a < r.b[1]; a += .05) for (let c = r.b[2] + .1; c < r.b[3]; c += .05) { const [x, z] = ut(r, a, c), f = gang.at(x, z, r.y, .25); if (f) { const d = Math.hypot(a - ca, c - cb); if (!b || d < b.d) b = { d, x, z, f }; } } if (!b) return false; p.x = b.x; p.z = b.z; p.y = camY = b.f.y; p.rum = b.f.rum; return true;
 }
