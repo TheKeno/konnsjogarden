@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex,nofollow">
+<title>Konnsjögården</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1a17;color:#f3eee6;font:16px/1.45 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#start{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:rgba(24,20,17,.72)}
+#start h1{margin:0;font:600 34px/1.1 Georgia,serif}#start p{margin:0;max-width:34em}
+button,select{font:inherit;color:inherit;background:#7a2e24;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}button:disabled{opacity:.55;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid #f3eee6;outline-offset:2px}
+#bar{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:8px}#bar button,#bar select{background:rgba(24,20,17,.7);padding:7px 12px}#bar option{background:#1d1a17}
+#rum{position:fixed;top:max(16px,env(safe-area-inset-top));left:16px;text-shadow:0 1px 3px #000}
+#tips{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(24,20,17,.7);border-radius:6px;padding:7px 14px}
+#sikte{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(255,255,255,.65)}
+#spak{position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid rgba(255,255,255,.4)}#spak i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.45)}
+[hidden]{display:none!important}
+#las input{font:inherit;padding:9px 12px;border:0;border-radius:6px;width:13em;max-width:60vw;margin:10px 0}
+#matt{position:fixed;left:16px;bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;text-shadow:0 1px 3px #000}
+@media(max-width:700px){#rum{top:calc(max(10px,env(safe-area-inset-top)) + 52px)}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body><canvas id="c"></canvas><div id="sikte" hidden></div><div id="rum"></div><div id="spak" hidden><i></i></div>
+<div id="bar" hidden><select id="till" aria-label="Gå till rum"><option value="">Gå till …</option></select><button id="ljus">Kväll</button></div>
+<div id="tips" hidden></div>
+<div id="matt"></div>
+<div id="start"><h1>Konnsjögården</h1><p id="hur"></p><form id="las" hidden><p>Skriv familjens lösenord.</p><input name="losen" type="password" autocomplete="current-password" aria-label="Lösenord" required> <button>Lås upp</button><p id="lasfel" role="status"></p></form><div><button id="go" disabled>Laddar …</button></div></div>
+<script type="module">// asks for new code at every start, so an update never runs with an old copy
+await Promise.all(['walk.js', 'gang.js', 'vaxt.js', 'las.js'].map(f => fetch('./' + f, { cache: 'no-cache' }))); await import('./walk.js');</script></body></html>
